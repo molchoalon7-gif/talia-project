@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>בריף בקליק</title>
+<meta name="description" content="כלי חינמי שהופך עובדות להודעה לעיתונות, לתגובה רשמית או לסיכום פסק דין.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+/* palette: 0081a7 blue, 00afb9 teal, fdfcdc cream, fed9b7 peach, f07167 coral. Ink and the dark theme are darker steps of the same blue */
+--blue:#0081a7;--teal:#00afb9;--cream:#fdfcdc;--peach:#fed9b7;--coral:#f07167;--deep:#06303d;
+--bg:light-dark(var(--cream),#08262f);--ink:light-dark(var(--deep),var(--cream));--soft:light-dark(#41606a,#a9c3c6);--field:light-dark(var(--peach),#12404d);
+--input:light-dark(#fff,#0d333f);--card:light-dark(#fff,#0f3743);
+--line:light-dark(#06303d24,#fdfcdc26);--edge:light-dark(#6d8a91,#6c919a);
+--board:light-dark(var(--teal),#00616c);--board-ink:light-dark(var(--deep),var(--cream));--board-line:light-dark(#06303d4d,#fdfcdc4d);
+--btn:light-dark(var(--blue),var(--teal));--btn-ink:light-dark(#fff,var(--deep));
+--ui:Assistant,Arial,sans-serif;
+/* one family; size, weight and leading carry the hierarchy */
+--body:400 1.0625rem/1.55 var(--ui);--heading:800 1.4375rem/1.25 var(--ui);--title:800 1.75rem/1.15 var(--ui);--display:800 clamp(2.125rem,4.2vw,3.25rem)/1.12 var(--ui);
+
+--ease:cubic-bezier(.23,1,.32,1);--head:64px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:80px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--body);overflow-x:clip;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+p{text-wrap:pretty}
+h1,h2,h3,p,ol,ul{margin:0;padding:0}ol,ul{list-style:none}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;transition:transform .16s var(--ease),background-color .15s,color .15s,border-color .15s,opacity .15s}
+button:active{transform:scale(.97)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* header */
+header{position:sticky;top:0;z-index:20;height:var(--head);display:flex;align-items:center;gap:8px;padding-inline:clamp(16px,3vw,40px);background:var(--bg);border-bottom:1px solid var(--line)}
+.logo{font:800 1.5rem/1.2 var(--ui);letter-spacing:-.01em;margin-inline-end:auto;white-space:nowrap}
+.quiet{min-height:44px;padding-inline:12px;border-radius:8px;color:var(--soft);display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+@media(hover:hover) and (pointer:fine){.quiet:hover{background:var(--field);color:var(--ink)}}
+.count{font-variant-numeric:tabular-nums}
+
+/* workspace */
+.work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr)}
+.form{padding:40px clamp(16px,3vw,40px) 72px;display:grid;gap:36px;align-content:start;max-width:720px;width:100%;justify-self:end;container-type:inline-size}
+.hello h1{font:var(--display);font-size:clamp(2rem,7.4cqi,3.125rem);letter-spacing:-.015em;text-wrap:balance}.hello p{font-size:1.1875rem;line-height:1.45;color:var(--soft);margin-top:12px}
+.kinds{display:flex;gap:clamp(8px,4cqi,24px);position:relative;border-bottom:1px solid var(--line)}
+.kinds button{font:800 clamp(.9375rem,4.6cqi,1.5rem)/1.25 var(--ui);letter-spacing:-.01em;color:var(--soft);min-height:52px;white-space:nowrap}
+.kinds [aria-selected=true]{color:var(--ink)}
+.kinds i{position:absolute;bottom:-1px;left:0;height:4px;width:100px;background:var(--coral);transform-origin:0 0}
+.opts{display:flex;flex-wrap:wrap;gap:12px 24px}
+@container(max-width:360px){.opt{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}.opt>span,.opt>label{margin:0!important}.opt #emb{width:auto}}
+.opt>span,.opt>label{display:block;font-size:.9375rem;color:var(--soft);margin-bottom:4px}
+.seg{display:inline-flex;position:relative;background:var(--field);border-radius:14px;padding:4px}
+.seg button{position:relative;z-index:1;min-height:38px;padding-inline:14px;border-radius:10px;color:light-dark(var(--deep),var(--soft));font-size:1rem;white-space:nowrap}
+.seg button::after{content:"";position:absolute;inset:-4px 0}
+.seg [aria-pressed=true]{color:var(--ink);font-weight:600}
+.seg i{position:absolute;top:4px;bottom:4px;left:0;width:100px;border-radius:10px;background:light-dark(#fff,#2a6170);box-shadow:0 1px 2px #0002;transform-origin:0 0}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:20px}
+legend{font:var(--heading);padding:0;margin-bottom:12px}
+.legendrow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:-4px}
+.legendrow h2{font:var(--heading)}
+.link{min-height:44px;font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;display:inline-flex;align-items:center;gap:8px}
+.f label{display:block;font-weight:600;margin-bottom:4px}
+.f .hint{font-size:.9375rem;color:var(--soft);display:block;font-weight:400}
+.box{position:relative}
+.f input,.f textarea,#emb{display:block;width:100%;min-height:52px;padding:12px 14px;border:1px solid var(--edge);border-radius:12px;background:var(--input);transition:border-color .15s,box-shadow .15s}
+.f textarea{resize:none;overflow:hidden;min-height:84px;field-sizing:content}
+.f input:focus,.f textarea:focus,#emb:focus{outline:0;border-color:var(--btn);box-shadow:0 0 0 3px var(--teal)}
+.f ::placeholder{color:var(--soft);opacity:1}
+.f [dir=ltr]{text-align:end}
+.bold{position:absolute;left:0;top:-4px;min-width:44px;height:32px;border-radius:6px;font-weight:600;font-size:.9375rem;color:var(--soft);opacity:0;pointer-events:none}
+.bold::after{content:"";position:absolute;inset:-6px 0}
+.f:focus-within .bold{opacity:1;pointer-events:auto}
+.f{position:relative}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:16px}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none;font:var(--heading)}
+summary::-webkit-details-marker{display:none}
+summary svg{transition:transform .25s var(--ease)}details[open] summary svg{transform:rotate(180deg)}
+summary small{font:400 .9375rem var(--ui);color:var(--soft)}
+details>div{padding-top:12px;display:grid;gap:16px}
+.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:12px;font-size:.9375rem;color:var(--soft)}
+
+/* board */
+.board{background:var(--board);color:var(--board-ink);position:sticky;top:var(--head);height:calc(100vh - var(--head));height:calc(100dvh - var(--head));display:flex;flex-direction:column;container-type:inline-size}
+.grab{display:none}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px clamp(16px,5cqi,40px) 0;flex-wrap:wrap}
+.top .seg{background:light-dark(#06303d1f,#0003)}
+.top .seg button{color:inherit}
+.top .seg i{background:light-dark(#fff,#0b8591)}
+.meta{font-size:.9375rem;font-variant-numeric:tabular-nums}
+.scroller{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:28px clamp(16px,5cqi,40px) 28px}
+.sheet{position:relative;max-width:620px;margin:0 auto;padding:clamp(24px,7cqi,48px);color:var(--deep)}
+.back{position:absolute;inset:0;background:#fff;border-radius:6px;box-shadow:0 1px 2px #06303d26,0 8px 24px #06303d26;transform-origin:0 0}
+.crop{position:absolute;inset:-14px;pointer-events:none;transition:opacity .2s}
+.crop b{position:absolute;width:10px;height:10px;border:0 solid var(--board-ink)}
+.crop b:nth-child(1){top:0;left:0;border-width:0 1px 1px 0}.crop b:nth-child(2){top:0;right:0;border-width:0 0 1px 1px}
+.crop b:nth-child(3){bottom:0;left:0;border-width:1px 1px 0 0}.crop b:nth-child(4){bottom:0;right:0;border-width:1px 0 0 1px}
+.segs{position:relative;font:400 clamp(1.0625rem,3.3cqi,1.1875rem)/1.6 var(--ui)}
+.p{margin-bottom:16px;text-wrap:pretty;white-space:pre-line;overflow-wrap:anywhere}
+.p:last-child{margin-bottom:0}
+.p[data-k=title]{font-weight:800;font-size:clamp(1.75rem,7cqi,2.625rem);line-height:1.12;letter-spacing:-.015em;margin-bottom:20px;text-wrap:balance}
+.p[data-k=kick]{font:600 .9375rem/1.4 var(--ui);margin-bottom:16px}
+.p[data-k=kick].stamp{background:var(--coral);border-radius:8px;display:block;width:fit-content;padding:6px 14px;font-weight:700}
+.p[data-k=case],.p[data-k=label]{font:600 .9375rem/1.5 var(--ui)}
+.p[data-k=label]{margin-bottom:4px}
+.p[data-k=contact]{font:400 .9375rem/1.55 var(--ui);border-top:1px solid #06303d24;padding-top:16px}
+.p strong{font-weight:700}
+.t{cursor:text;border-radius:2px;background:linear-gradient(var(--peach),var(--peach)) no-repeat right center/0 100%;transition:background-size .35s var(--ease),color .3s;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.t.on{background-size:100% 100%}
+.t.g{color:#5b757d}
+.t.wait{opacity:0}
+.add{font:400 .9375rem var(--ui);color:#41606a;text-decoration:underline dotted;text-underline-offset:5px;min-height:44px}
+.chat .sheet{max-width:440px;margin-inline:auto 0;padding:16px 16px 32px}
+.chat .back{background:var(--cream);border-radius:18px;border-top-left-radius:4px;box-shadow:0 1px 2px #06303d40}
+.chat .crop{opacity:0}
+.chat .p{font:400 1rem/1.5 var(--ui);margin-bottom:12px;border:0;padding:0}
+.chat .p[data-k=title],.chat .p.stamp{background:none;letter-spacing:0;font:600 1rem/1.45 var(--ui);color:inherit;border:0;padding:0}
+.time{position:absolute;bottom:8px;left:16px;font-size:.875rem;color:#41606a;opacity:0}
+.chat .time{opacity:1}
+.bar{position:relative;display:flex;align-items:center;gap:8px;padding:12px clamp(16px,5cqi,40px) 16px;border-top:1px solid var(--board-line)}
+.main{min-height:52px;padding-inline:24px;border-radius:12px;font-size:1.1875rem;background:var(--btn);color:var(--btn-ink);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;min-width:172px}
+.main[aria-disabled=true]{background:none;color:inherit;box-shadow:inset 0 0 0 1px var(--board-line)}
+.bar .quiet{color:inherit;border:1px solid var(--board-line);min-height:48px}
+@media(hover:hover) and (pointer:fine){.bar .quiet:hover{background:var(--board-line);color:inherit}.main:hover{opacity:.88}}
+.notesbtn{margin-inline-start:auto}
+.notes{border:0;position:absolute;bottom:calc(100% + 8px);inset-inline-end:clamp(16px,5cqi,40px);width:min(380px,calc(100% - 32px));background:var(--card);color:var(--ink);border-radius:18px;padding:8px;box-shadow:0 2px 4px #0002,0 12px 32px #0003;transform-origin:15% 100%;z-index:3}
+.notes li button{display:block;width:100%;text-align:start;padding:10px 12px;border-radius:8px;min-height:44px}
+@media(hover:hover) and (pointer:fine){.notes li button:hover{background:var(--field)}}
+.notes b{font-weight:600;display:block}.notes span{font-size:.9375rem;color:var(--soft);display:block}
+.notes p{padding:10px 12px;font-size:.9375rem;color:var(--soft)}
+@container(max-width:440px){.dl span{display:none}.main{min-width:0;padding-inline:14px}.bar .quiet{padding-inline:12px}}
+
+/* assembly: the page built layer by layer on the board */
+.how{background:light-dark(var(--peach),#0f3f4c);color:var(--ink);--board-line:light-dark(#06303d3d,#fdfcdc40);padding:clamp(40px,5vw,72px) clamp(16px,3vw,40px);overflow:clip}
+.how>div{max-width:1280px;margin:auto;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px 48px;align-items:center}
+.how h2{font:var(--display);letter-spacing:-.015em;text-wrap:balance;margin-bottom:12px}
+.how .tip{font-size:1.1875rem;line-height:1.55;max-width:46ch;min-height:4.7em}
+.how .seg{background:light-dark(#06303d14,#0003);margin-block:20px 12px;max-width:100%}
+.how .seg button{color:inherit;padding-inline:clamp(8px,1vw,12px)}.how .seg i{background:light-dark(#fff,#0b8591)}
+#steps button{display:flex;width:100%;min-height:44px;align-items:center;gap:12px;text-align:start;border-top:1px solid var(--board-line)}
+#steps button span{margin-inline-start:auto;font-size:.9375rem}
+#steps svg{opacity:0;transition:opacity .15s}#steps .in svg{opacity:1}#steps .in{font-weight:600}#steps .in span{font-weight:400}
+.clock{display:flex;align-items:center;gap:12px;margin-top:16px}
+.clock input{flex:1;height:44px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:grab}
+.clock input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--board-line)}
+.clock input::-moz-range-track{height:4px;border-radius:2px;background:var(--board-line)}
+.clock input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border-radius:50%;background:var(--btn);border:0}
+.clock input::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--btn);border:0}
+.clock button{min-height:44px;min-width:88px;border:1px solid var(--board-line);border-radius:10px;padding-inline:16px}
+.stage{height:clamp(420px,46vw,600px);perspective:1500px;display:grid;place-items:center;container-type:inline-size}
+.slab{position:relative;width:min(480px,86cqi);transform-style:preserve-3d;color:var(--deep)}
+.slab>*{backface-visibility:hidden}
+.plate{position:absolute;inset:0;background:#fff;border-radius:6px;box-shadow:0 2px 6px #06303d33}
+.strips{padding:28px;transform-style:preserve-3d;display:grid;gap:4px}
+.strip{position:relative;transform-style:preserve-3d;font:400 1rem/1.5 var(--ui);white-space:pre-line}
+.strip>div{background:#fff;padding:5px 8px;border-radius:2px}
+.strip::before{content:"";position:absolute;inset:0;background:#06303d;border-radius:2px;opacity:var(--sh,0);transform:translateZ(.5px)}
+.strip.h{text-wrap:balance;font-weight:800;font-size:1.75rem;line-height:1.18;letter-spacing:-.01em}
+@media(max-width:900px){.how>div{grid-template-columns:minmax(0,1fr)}.how>div{gap:0}.how>div>div:first-child{display:contents}.how h2{order:1}.how .tip{order:2}.how .seg{order:3;justify-self:start}.stage{order:4;height:430px}.clock{order:5;margin-block:0 12px}#steps{order:6}.strip{font-size:.9375rem}.strip.h{font-size:1.4375rem}.strips{padding:20px}}
+footer{border-top:1px solid var(--line);padding:24px clamp(16px,3vw,40px) 32px;font-size:.9375rem;color:var(--soft);display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between}
+
+/* overlays */
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#06303d99;transition:opacity .2s}dialog.out::backdrop{opacity:0}
+#drafts{margin:0;inset:0 auto 0 0;height:100%;max-height:none;width:min(420px,calc(100vw - 32px));padding:20px;overflow-y:auto;overscroll-behavior:contain}
+#about{margin:auto;width:min(520px,calc(100vw - 32px));border-radius:16px;padding:28px}
+#about p+p{margin-top:12px}
+.dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.dh h2{font:var(--title);letter-spacing:-.01em}
+.dh button{width:44px;height:44px;display:grid;place-items:center;border-radius:8px}
+.draft{display:flex;align-items:center;border-top:1px solid var(--line)}
+.draft .open{flex:1;text-align:start;padding-block:14px}
+.draft b{display:block;font:700 1.125rem/1.35 var(--ui)}.draft span{font-size:.9375rem;color:var(--soft)}
+.draft .del{width:44px;height:44px;display:grid;place-items:center;color:var(--soft);border-radius:8px}
+.empty{color:var(--soft);padding-block:12px}
+#toast{font-weight:600;position:fixed;z-index:60;bottom:96px;inset-inline-end:clamp(16px,3vw,40px);max-width:calc(100vw - 32px);background:var(--btn);color:var(--btn-ink);border-radius:10px;padding:4px 16px;min-height:48px;display:flex;align-items:center;gap:16px}
+#toast button{min-height:44px;font-weight:800;text-decoration:underline;text-underline-offset:4px}
+.slip{position:fixed;top:0;left:0;z-index:50;pointer-events:none;background:var(--peach);color:var(--deep);font:600 .9375rem/1.4 var(--ui);padding:4px 8px;border-radius:4px;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+@media(max-width:900px){.form{padding-top:20px;gap:24px}}
+@media(max-width:639px){
+ .work{display:block}.form{padding-bottom:40px}
+ body{padding-bottom:88px}
+ .board{position:fixed;inset:auto 0 0;top:auto;height:88dvh;z-index:30;border-radius:18px 18px 0 0;transform:translateY(calc(100% - 88px));box-shadow:0 -1px 0 var(--board-line),0 -8px 24px #0002}
+ .grab{display:flex;align-items:center;gap:12px;height:88px;flex:none;padding:12px 16px 0;position:relative;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+ .grab::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:currentColor;opacity:.4}
+ .grab button{min-height:48px}
+ .grab .peek{flex:1;text-align:start}.peek b{display:block;font-weight:600}.peek span{font-size:.9375rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .grab .main{min-width:104px;padding-inline:16px}
+ .top{padding-top:4px}.bar>.main{display:none}.notesbtn{margin-inline-start:0;order:-1}
+ #scrim{position:fixed;inset:0;background:#06303d;opacity:0;z-index:25;pointer-events:none}
+ #toast{bottom:104px}
+}
+@media(prefers-reduced-motion:reduce){*,::backdrop{transition-duration:.01ms!important}button:active{transform:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">בריף בקליק</div>
+  <button class="quiet" id="openDrafts"><svg class="i" aria-hidden="true"><path d="M3 5h5l2 2h5v8H3z"/></svg>טיוטות <span class="count" id="dcount"></span></button>
+  <button class="quiet" id="openAbout">אודות</button>
+</header>
+<main>
+<div class="work">
+  <form class="form" id="form" autocomplete="off">
+    <div class="hello"><h1>ממלאים עובדות, מקבלים מסמך</h1><p>בוחרים סוג, כותבים בקצרה מה קרה, והנוסח נבנה לידכם.</p></div>
+    <div class="kinds" role="tablist" aria-label="סוג המסמך" id="kinds"></div>
+    <div class="opts">
+      <div class="opt" id="relOpt"><span id="lr">מתי לפרסם</span><div class="seg" role="group" aria-labelledby="lr" data-opt="rel"></div></div>
+      <div class="opt" id="embOpt"><label for="emb">אמברגו עד</label><input type="datetime-local" id="emb"></div>
+      <div class="opt"><span id="lt">סגנון</span><div class="seg" role="group" aria-labelledby="lt" data-opt="tone"></div></div>
+      <div class="opt"><span id="ll">אורך</span><div class="seg" role="group" aria-labelledby="ll" data-opt="len"></div></div>
+    </div>
+    <fieldset aria-labelledby="g1">
+      <div class="legendrow"><h2 id="g1">הפרטים</h2><button type="button" class="link" id="sample">מילוי דוגמה</button></div>
+      <div id="core" style="display:grid;gap:20px"></div>
+    </fieldset>
+    <fieldset id="more"><legend>רקע וציטוט</legend></fieldset>
+    <details id="cd"><summary><svg class="i" aria-hidden="true"><path d="M4 7l5 5 5-5"/></svg>פרטי דוברות <small id="cstate"></small></summary><div class="pair" id="contact"></div></details>
+    <div class="foot"><span id="saved">נשמר בדפדפן הזה בלבד</span><button type="button" class="link" id="fresh">מסמך חדש</button></div>
+  </form>
+
+  <section class="board" id="board" aria-label="המסמך">
+    <div class="grab" id="grab"><button type="button" class="peek" id="peek" aria-expanded="false" aria-controls="inner"><b>המסמך</b><span id="peekt"></span></button><button type="button" class="main copy"></button></div>
+    <div id="inner" style="display:contents">
+    <div class="top"><div class="seg" role="group" aria-label="תצוגה" data-opt="view"></div><span class="meta" id="meta"></span></div>
+    <div class="scroller" id="scroller" tabindex="0" aria-label="תצוגת המסמך"><div class="sheet" id="sheet"><div class="back" id="back"></div><div class="crop" aria-hidden="true"><b></b><b></b><b></b><b></b></div><div class="segs" id="segs"></div><span class="time">עכשיו</span></div></div>
+    <div class="bar">
+      <button type="button" class="main copy"></button>
+      <button type="button" class="quiet dl" id="dl" aria-label="הורדת קובץ טקסט" hidden><svg class="i" aria-hidden="true"><path d="M9 3v8M5.5 8L9 11.500 12.500 8M3 15h12"/></svg><span>הורדה</span></button>
+      <button type="button" class="quiet notesbtn" id="notesbtn" aria-expanded="false" aria-controls="notes">הערות <span class="count" id="ncount"></span></button>
+      <div class="notes" id="notes" hidden></div>
+    </div>
+    </div>
+  </section>
+  <div id="scrim"></div>
+</div>
+
+<section class="how" id="how"><div>
+  <div><h2>ככה בנוי מסמך טוב</h2><p class="tip" id="tip"></p>
+    <div class="seg" role="group" aria-label="סוג המסמך" id="hk"></div>
+    <ol id="steps"></ol>
+    <div class="clock"><button type="button" id="play">הרכבה</button><input type="range" id="t" min="0" max="1000" value="450" aria-label="שלב בהרכבת המסמך"></div></div>
+  <div class="stage" aria-hidden="true"><div class="slab" id="slab"><div class="plate"></div><div class="strips" id="strips"></div></div></div>
+</div></section>
+</main>
+<footer><span>הטקסט הוא נקודת פתיחה. את העובדות, השמות והתאריכים בודקים לפני השליחה.</span><span>כלי חינמי, ללא הרשמה. לא תחליף לייעוץ משפטי.</span></footer>
+
+<dialog id="drafts" aria-labelledby="dt"><div class="dh"><h2 id="dt">טיוטות</h2><button data-close aria-label="סגירה"><svg class="i" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14"/></svg></button></div><ul id="dlist"></ul></dialog>
+<dialog id="about" aria-labelledby="at"><div class="dh"><h2 id="at">על בריף בקליק</h2><button data-close aria-label="סגירה"><svg class="i" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14"/></svg></button></div>
+<p>כלי חינמי לדוברות, לעוזרים פרלמנטריים, לעיתונאים ולסטודנטים למשפטים ולתקשורת. בוחרים סוג מסמך, ממלאים את העובדות, והטיוטה מתעדכנת תוך כדי הקלדה.</p>
+<p>הניסוח מבוסס על תבניות, לא על בינה מלאכותית. הדוגמאות בדיוניות.</p>
+<p>הטיוטות נשמרות בדפדפן הזה ואינן נשלחות לשרת. הכלי אינו תחליף לבדיקת עובדות או לייעוץ משפטי.</p></dialog>
+<div id="toast" role="status" hidden><span></span><button type="button">ביטול</button></div>
+<div class="vh" role="status" id="live"></div>
+
+<script src="vendor/motion-15.0.1.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const calm=matchMedia('(prefers-reduced-motion:reduce)'),phone=matchMedia('(max-width:639px)');
+
+/* ---------- content ---------- */
+const FIELDS=['title','who','what','when','context','quote','attribution'];
+const T={
+ press:{name:'הודעה לעיתונות',
+  labels:{title:'כותרת',who:'מי מוסר את ההודעה',what:'מה קרה',when:'מתי ואיפה',context:'למה זה חשוב',quote:'ציטוט',attribution:'שם ותפקיד'},
+  ph:{title:'הסיפור במשפט אחד',who:'שם הארגון או הרשות',what:'משיקה, מודיעה, מינתה…',when:'ביום ראשון, 10 בינואר, בירושלים',context:'ההקשר שהקוראים צריכים',quote:'המשפט שכדאי שיזכרו',attribution:'נועה לוי, מנהלת הארגון'},
+  ex:{title:'תוכנית חדשה להנגשת מידע משפטי לציבור',who:'הקליניקה המשפטית באוניברסיטת הגליל',what:'משיקה תוכנית קהילתית למתן מידע משפטי ראשוני ללא עלות',when:'ביום ראשון, 10 בינואר, בקמפוס בחיפה',context:'התוכנית נועדה לסייע לתושבים להבין את זכויותיהם ולהתמצא בהליכים משפטיים. המפגשים יתקיימו בהנחיית עורכי דין וסטודנטים למשפטים.',quote:'ידע משפטי צריך להיות נגיש לכל אדם. אנחנו מחברים בין ההכשרה האקדמית לצרכים של הקהילה.',attribution:'עו״ד נועה לוי, מנהלת הקליניקה המשפטית'},
+  tip:'מי, מה, מתי, איפה ולמה נכנסים כבר לפסקה הראשונה. מי שהפסיק לקרוא אחריה עדיין יודע מה קרה.',
+  parts:[['הכותרת','הסיפור במשפט',e=>e.title],['הפתיח','מי, מה, מתי ואיפה',e=>`${e.who} ${e.what}, ${e.when}.`],['הרקע','למה זה חשוב',e=>e.context],['הציטוט','מי אומר ומה',e=>`${e.attribution}: ״${e.quote}״`],['הדוברות','למי חוזרים',()=>'לפרטים נוספים: שם, תפקיד, טלפון ודוא״ל']]},
+ response:{name:'תגובה רשמית',
+  labels:{title:'כותרת',who:'מי מגיב',what:'התגובה',when:'למה מגיבים',context:'עובדה תומכת והצעד הבא',quote:'ציטוט',attribution:'שם ותפקיד'},
+  ph:{title:'תגובת הארגון בעניין…',who:'שם הארגון או הרשות',what:'העמדה, במשפט אחד',when:'בהמשך לפרסום מיום 10 בינואר',context:'מה נעשה בשטח ומה יקרה עכשיו',quote:'המשפט שכדאי שיזכרו',attribution:'דנה כהן, דוברת הארגון'},
+  ex:{title:'תגובת העירייה בעניין עבודות התשתית',who:'עיריית נאות הגליל',what:'העבודות מתבצעות בהתאם לתוכנית שאושרה, תוך שמירה על בטיחות התושבים ועל גישה לבתי העסק',when:'בהמשך לפניות שהתקבלו ביום 10 בינואר',context:'צוותי העירייה נמצאים בשטח ופועלים לצמצום ההפרעה. עדכונים על הסדרי התנועה יפורסמו באתר העירייה.',quote:'אנו קשובים לתושבים ומחויבים למסור מידע ברור ועדכני לאורך כל תקופת העבודות.',attribution:'דנה כהן, דוברת העירייה'},
+  tip:'גם תחת לחץ פותחים בעמדה, מוסיפים עובדה אחת שתומכת בה ומסיימים בצעד הבא.',
+  parts:[['הכותרת','על מה מגיבים',e=>e.title],['ההקשר','למה מגיבים עכשיו',e=>e.when+'.'],['העמדה','התגובה במשפט',e=>`מ${e.who} נמסר בתגובה: ${e.what}.`],['העובדות','מה תומך בעמדה ומה הצעד הבא',e=>e.context],['הציטוט','מי אומר ומה',e=>`${e.attribution}: ״${e.quote}״`]]},
+ ruling:{name:'סיכום פסיקה',
+  labels:{title:'נושא פסק הדין',who:'ערכאה וצדדים',what:'השאלה המשפטית וההחלטה',when:'מספר תיק ותאריך',context:'רקע ועיקרי ההנמקה',quote:'ציטוט מפסק הדין',attribution:'מקור הציטוט'},
+  ph:{title:'חובת הנמקה בדחיית בקשה',who:'בית המשפט העליון, בשבתו כבג״ץ',what:'קיבל את העתירה וקבע כי…',when:'בג״ץ 1234/26, ניתן ביום 26.12.2026',context:'העובדות, ומה הוביל להחלטה (הרציו)',quote:'ציטוט מדויק מתוך פסק הדין',attribution:'כב׳ השופטת כהן, פסקה 12'},
+  ex:{title:'חובת הנמקה בהחלטה על דחיית בקשת מידע',who:'בית המשפט לעניינים מנהליים בחיפה',what:'קיבל את העתירה והורה לרשות לבחון מחדש את הבקשה ולמסור החלטה מנומקת',when:'עת״מ 12345-01-26, החלטה מיום 10 בינואר 2026',context:'העותר ביקש לקבל מידע על התקשרויות הרשות. הבקשה נדחתה ללא הנמקה מפורטת. בית המשפט קבע כי חובת ההנמקה מאפשרת ביקורת אפקטיבית על ההחלטה.',quote:'אין די בהפניה כללית להוראות הדין כדי לקיים את חובת ההנמקה.',attribution:'מתוך החלטת בית המשפט'},
+  tip:'קודם העובדות, אחריהן השאלה וההחלטה. את ההנמקה המרכזית (הרציו) מפרידים מאמרות אגב.',
+  parts:[['הנושא','הסוגיה המשפטית',e=>e.title],['ההליך','מספר תיק ותאריך',e=>e.when],['ההחלטה','מה נקבע',e=>`${e.who} ${e.what}.`],['ההנמקה','הרקע והרציו',e=>e.context],['הציטוט','מילות פסק הדין',e=>`${e.attribution}: ״${e.quote}״`]]}
+};
+const CONTACT={cname:['שם','דנה כהן','text'],crole:['תפקיד','דוברת הארגון','text'],cphone:['טלפון','050-0000000','tel'],cmail:['דוא״ל','name@example.com','email']};
+const OPTS={rel:[['now','לפרסום מיידי'],['emb','אמברגו']],tone:[['formal','רשמי'],['plain','ענייני'],['firm','תקיף']],len:[['full','מלא'],['short','מקוצר']],view:[['doc','מסמך'],['chat','וואטסאפ']]};
+
+/* ---------- state ---------- */
+const blank=()=>Object.fromEntries(FIELDS.map(f=>[f,'']));
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
+const S={kind:'press',rel:'now',emb:'',tone:'formal',len:'full',view:'doc',docs:{press:blank(),response:blank(),ruling:blank()},contact:{cname:'',crole:'',cphone:'',cmail:''}};
+const load=o=>{if(!o||typeof o!=='object')return;for(const k of['kind','rel','tone','len','view'])if(k==='kind'?T[o.kind]:OPTS[k].some(x=>x[0]===o[k]))S[k]=o[k];
+  if(typeof o.emb==='string')S.emb=o.emb;for(const k in T)for(const f of FIELDS)if(typeof o.docs?.[k]?.[f]==='string')S.docs[k][f]=o.docs[k][f];
+  for(const c in CONTACT)if(typeof o.contact?.[c]==='string')S.contact[c]=o.contact[c]};
+let drafts=(store.get('bc-drafts')||[]).filter(d=>d&&T[d.kind]&&d.fields);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const F=()=>S.docs[S.kind];
+let saveT;const save=()=>{window.claude?.hot?.snapshot?.(()=>clone(S));clearTimeout(saveT);saveT=setTimeout(()=>{$('#saved').textContent=store.set('bc-now',S)?'נשמר בדפדפן הזה בלבד':'השמירה חסומה בדפדפן הזה. הטקסט יימחק ברענון'},250)};
+
+/* ---------- motion: one spring, always from the value on screen ---------- */
+const running=new WeakMap();
+const go=(el,to,o={})=>{
+  running.get(el)?.stop?.();
+  if(calm.matches||!window.Motion){for(const k in to){const v=Array.isArray(to[k])?to[k].at(-1):to[k];if(k==='opacity')el.style.opacity=v}
+    const last=k=>Array.isArray(to[k])?to[k].at(-1):to[k];const tr=[];if('x'in to||'y'in to)tr.push(`translate(${last('x')||0}px,${last('y')||0}px)`);if('scaleX'in to)tr.push(`scale(${last('scaleX')},${last('scaleY')??1})`);
+    el.style.transform=tr.join(' ')||'';return Promise.resolve()}
+  const a=Motion.animate(el,to,{type:'spring',bounce:0,duration:.35,...o});running.set(el,a);return Promise.resolve(a)};
+const slideTo=(bar,btn,first)=>{if(!btn||!btn.offsetWidth)return;const to={x:btn.offsetLeft,scaleX:btn.offsetWidth/100};
+  if(first||!window.Motion||calm.matches){running.get(bar)?.stop?.();bar.style.transform=`translateX(${to.x}px) scaleX(${to.scaleX})`;if(window.Motion&&!calm.matches)Motion.animate(bar,to,{duration:0})}else go(bar,to,{duration:.25})};
+
+/* ---------- document ---------- */
+const tidy=s=>s.trim().replace(/[.\s]+$/,'');
+const embText=()=>{const m=S.emb.match(/^(\d+)-(\d+)-(\d+)T(\d+:\d+)/);return m?`אמברגו לפרסום עד ${m[3]}.${m[2]}.${m[1]} בשעה ${m[4]}`:'אמברגו לפרסום'};
+function build(f){ // returns paragraphs; each part is [field or null, text]
+  const v=Object.fromEntries(FIELDS.map(k=>[k,tidy(f[k])])),out=[],k=S.kind,tone=S.tone,full=S.len==='full';
+  const add=(key,...parts)=>{parts=parts.filter(p=>p&&p[1]);if(parts.some(p=>p[0]))out.push({k:key,parts})};
+  if(k==='press')out.push({k:'kick',stamp:S.rel==='emb',parts:[[null,S.rel==='emb'?embText():'לפרסום מיידי']]});
+  add('title',['title',v.title]);
+  if(k==='ruling')add('case',['when',v.when]);
+  if(k==='response'&&full&&v.when)add('case',['when',v.when],[null,'.']);
+  const who=v.who&&['who',v.who],what=v.what&&['what',v.what],sp=who&&what&&[null,' '];
+  if(k==='press'){
+    if(tone==='plain'&&v.when)add('lead',['when',v.when],(who||what)&&[null,': '],who,sp,what,[null,'.']);
+    else add('lead',tone==='firm'&&(who||what)&&[null,'להבהרת הדברים: '],who,sp,what,(who||what)&&v.when&&[null,', '],['when',v.when],[null,'.']);
+  }else if(k==='response'){
+    const pre=who&&{formal:[[null,'מ'],who,[null,' נמסר בתגובה']],plain:[[null,'תגובת '],who],firm:[[null,'עמדת '],who,[null,' ברורה']]}[tone];
+    if(what)add('lead',...(pre||[]),pre&&[null,': '],what,[null,'.']);
+    else if(pre)add('lead',...pre,[null,'.']);
+  }else add('lead',tone==='firm'&&[null,'השורה התחתונה: '],who,sp,what,[null,'.']);
+  if(full&&v.context){if(k==='ruling')out.push({k:'label',parts:[[null,tone==='plain'?'רקע':'רקע ועיקרי ההנמקה']]});add('context',['context',f.context.trim()])}
+  if(v.quote||v.attribution)add('quote',v.attribution&&tone==='formal'&&k==='press'&&v.quote&&[null,'לדברי '],['attribution',v.attribution],v.attribution&&v.quote&&[null,': '],v.quote&&[null,'״'],v.quote&&['quote',f.quote.trim()],v.quote&&[null,'״']);
+  const c=S.contact,l1=[c.cname,c.crole].map(x=>x.trim()).filter(Boolean).join(', ');
+  if(Object.values(c).some(x=>x.trim())){const p=[[null,'לפרטים נוספים:\n']];if(l1)p.push(['cname',l1]);
+    for(const q of['cphone','cmail'])if(c[q].trim()){if(p.length>1)p.push([null,'\n']);p.push([q,c[q].trim()])}out.push({k:'contact',parts:p})}
+  return out}
+const core=()=>['title','who','what'].every(k=>F()[k].trim());
+const any=()=>FIELDS.some(k=>F()[k].trim());
+const text=mode=>{const strip=s=>s.replace(/\*([^*\n]+)\*/g,'$1');return build(F()).map(p=>{const s=p.parts.map(x=>x[1]).join('');
+  if(mode==='chat')return p.k==='title'||p.k==='kick'||p.k==='label'?`*${strip(s)}*`:s;return strip(s)}).reduce((a,s,i,all)=>a+(i?(build(F())[i-1].k==='label'?'\n':'\n\n'):'')+s,'')};
+const html=()=>{const e=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/\*([^*\n]+)\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+  return'<div dir="rtl">'+build(F()).map(p=>{const s=e(p.parts.map(x=>x[1]).join(''));return p.k==='title'?`<h2>${s}</h2>`:p.k==='kick'||p.k==='label'?`<p><b>${s}</b></p>`:`<p>${s}</p>`}).join('')+'</div>'};
+const setRich=(el,s)=>{if(el._s===s)return;el._s=s;s=s.replace(/(\d) (?=[א-ת])/g,'$1\u00a0');el.replaceChildren(...s.split(/(\*[^*\n]+\*)/).filter(Boolean).map(b=>/^\*[^*\n]+\*$/.test(b)?Object.assign(document.createElement('strong'),{textContent:b.slice(1,-1)}):document.createTextNode(b)))};
+
+const segs=$('#segs');let focusField=null;
+const rects=()=>new Map([...segs.children].map(e=>[e.dataset.k,e.getBoundingClientRect()]));
+function paint(move){
+  const real=F(),done=core(),show={};
+  for(const k of FIELDS)show[k]=real[k].trim()?real[k]:done?'':T[S.kind].ex[k];
+  const list=build(show);
+  if(done&&!real.quote.trim()&&!real.attribution.trim()){const at=list.findIndex(p=>p.k==='contact');list.splice(at<0?list.length:at,0,{k:'addq',add:'quote',label:'הוספת ציטוט'})}
+  if(done&&S.len==='full'&&!real.context.trim()){const at=list.findIndex(p=>p.k==='quote'||p.k==='addq');list.splice(at<0?list.length:at,0,{k:'addc',add:'context',label:'הוספת רקע'})}
+  const before=move?rects():null,backBefore=move&&$('#back').getBoundingClientRect();
+  if(move)for(const e of [...segs.children,$('#back')]){running.get(e)?.stop?.();e.style.transform='';e.style.opacity=''}
+  $('#board').classList.toggle('chat',S.view==='chat');
+  const old=new Map([...segs.children].map(e=>[e.dataset.k,e])),nodes=[];
+  for(const p of list){
+    let el=old.get(p.k)||Object.assign(document.createElement('div'),{className:'p'});el.dataset.k=p.k;old.delete(p.k);nodes.push(el);
+    if(p.add){if(!el.firstChild){const b=Object.assign(document.createElement('button'),{type:'button',className:'add',textContent:p.label});b.dataset.f=p.add;el.append(b)}continue}
+    const was=el.classList.contains('stamp');el.classList.toggle('stamp',!!p.stamp);
+    if(p.stamp&&!was&&S.view==='doc'&&move)queueMicrotask(()=>go(el,{scaleX:[1.35,1],scaleY:[1.35,1],opacity:[0,1]},{duration:.28}));
+    const sig=p.parts.map(x=>x[0]||'-').join();
+    if(el._sig!==sig){el._sig=sig;el.replaceChildren(...p.parts.map(([f])=>{const s=document.createElement('span');if(f){s.className='t';s.dataset.f=f;if(f==='cphone'||f==='cmail')s.dir='ltr';s.style.unicodeBidi='isolate'}return s}))}
+    p.parts.forEach(([f,t],i)=>{const s=el.children[i];setRich(s,t);if(f)s.classList.toggle('g',f in real&&!real[f].trim());if(f)s.classList.toggle('on',f===focusField)});
+  }
+  old.forEach(e=>e.remove());nodes.forEach((n,i)=>{if(segs.children[i]!==n)segs.insertBefore(n,segs.children[i]||null)});
+  if(move){
+    let i=0;for(const e of segs.children){const b=before.get(e.dataset.k),a=e.getBoundingClientRect();
+      if(e.classList.contains('stamp')&&!b)continue;
+      if(b){const dx=b.right-a.right,dy=b.top-a.top;if(Math.abs(dx)+Math.abs(dy)>1)go(e,{x:[dx,0],y:[dy,0]})}else go(e,{opacity:[0,1],y:[10,0]},{delay:.04*i});i++}
+    const a=$('#back').getBoundingClientRect();
+    if(a.width&&backBefore.width)go($('#back'),{x:[backBefore.left-a.left,0],y:[backBefore.top-a.top,0],scaleX:[backBefore.width/a.width,1],scaleY:[backBefore.height/a.height,1]});
+  }
+  status();
+}
+
+/* ---------- live notes ---------- */
+const words=s=>(s.trim().match(/\S+/g)||[]).length;
+function notes(){const f=F(),L=T[S.kind].labels,n=[],need={title:'עוד אין כותרת',who:S.kind==='ruling'?'חסרה הערכאה':'חסר שם הגורם',what:S.kind==='ruling'?'חסרה ההחלטה':S.kind==='response'?'חסרה התגובה':'חסר מה קרה'};
+  for(const k in need)if(!f[k].trim())n.push([k,need[k],'בלי הפרט הזה המסמך לא שלם']);
+  const tw=words(f.title);if(tw>12)n.push(['title',`הכותרת באורך ${tw} מילים`,'עד 12 מילים נקראות במבט אחד']);
+  for(const k of['what','context','quote'])for(const s of f[k].split(/[.!?\n]+/)){const w=words(s);if(w>25){n.push([k,`משפט של ${w} מילים בשדה ״${L[k]}״`,'אם צריך לנשום באמצע, כדאי לחלק אותו לשניים']);break}}
+  if(f.quote.trim()&&!f.attribution.trim())n.push(['attribution','לציטוט אין שם',S.kind==='ruling'?'כדאי לציין מאיפה הוא לקוח':'כדאי לציין מי אמר אותו']);
+  if(f.attribution.trim()&&!f.quote.trim())n.push(['quote','יש שם בלי ציטוט','אפשר להוסיף ציטוט או למחוק את השם']);
+  if(S.kind==='press'&&S.rel==='emb'){if(!S.emb)n.push(['emb','לאמברגו אין מועד','בלי תאריך ושעה אי אפשר לדעת מתי מותר לפרסם']);else if(new Date(S.emb)<new Date())n.push(['emb','מועד האמברגו כבר עבר','אפשר לעדכן אותו או לעבור לפרסום מיידי'])}
+  if(S.kind==='press'&&any()&&!S.contact.cphone.trim()&&!S.contact.cmail.trim())n.push(['cphone','אין פרטי דוברות','כתבים צריכים לדעת למי לחזור']);
+  if(S.kind==='ruling'&&any()&&!f.when.trim())n.push(['when','חסר מספר תיק','בלעדיו קשה לאתר את פסק הדין']);
+  return n}
+let shown=0,cnt;
+function status(){
+  const w=any()?words(text('doc')):0,n=any()?notes():[];
+  const put=v=>{shown=v;const sec=Math.round(v/130*60/5)*5;$('#meta').textContent=!v?'הטקסט האפור הוא דוגמה':`${v} מילים, ${sec<60?`כ-${Math.max(sec,5)} שניות`:`כ-${(sec/60).toFixed(1).replace('.0','')} דקות`} בקול`};
+  cnt?.stop?.();if(Math.abs(w-shown)>8&&window.Motion&&!calm.matches&&w)cnt=Motion.animate(shown,w,{duration:.6,ease:'easeOut',onUpdate:v=>put(Math.round(v))});else put(w);
+  $('#ncount').textContent=n.length||'';$('#notesbtn').hidden=!any();if(!any())toggleNotes(false);
+  $('#peekt').textContent=F().title.trim().replace(/\*/g,'')||'הקשה מציגה את המסמך';
+  const box=$('#notes');box.replaceChildren();
+  if(n.length){const ul=document.createElement('ul');for(const[f,a,b]of n){const li=document.createElement('li'),bt=document.createElement('button');bt.type='button';bt.dataset.f=f;bt.append(Object.assign(document.createElement('b'),{textContent:a}),Object.assign(document.createElement('span'),{textContent:b}));li.append(bt);ul.append(li)}box.append(ul)}
+  else box.append(Object.assign(document.createElement('p'),{textContent:'אין הערות על המבנה. את העובדות, השמות והתאריכים צריך לבדוק בעצמכם.'}));
+  $$('.copy').forEach(b=>{b.setAttribute('aria-disabled',!any());if(!b._ok)b.textContent=b.closest('.grab')?'העתקה':S.view==='chat'?'העתקה לוואטסאפ':'העתקת המסמך'});
+  const c=Object.values(S.contact).filter(x=>x.trim()).length;$('#cstate').textContent=c?'מופיעים בכל המסמכים':'לא חובה';
+  $('#dcount').textContent=drafts.length||'';
+}
+let notesOpen=false;
+const toggleNotes=on=>{if(on===notesOpen)return;notesOpen=on;const b=$('#notes');$('#notesbtn').setAttribute('aria-expanded',on);
+  if(on){b.hidden=false;go(b,{opacity:[0,1],scaleX:[.94,1],scaleY:[.94,1],y:[8,0]},{duration:.28})}else go(b,{opacity:0,y:6},{duration:.18}).then(()=>{if(!notesOpen)b.hidden=true})};
+
+/* ---------- form ---------- */
+const fieldHTML=(id,area)=>`<div class="f"><label for="${id}"></label>${area?`<button type="button" class="bold" data-b="${id}" aria-label="הדגשת הטקסט המסומן" title="הדגשה (Ctrl+B)">B</button>`:''}<${area?`textarea rows="2"`:'input type="text"'} id="${id}" name="${id}">${area?'</textarea>':''}</div>`;
+$('#core').innerHTML=fieldHTML('title')+fieldHTML('who')+fieldHTML('what',1)+fieldHTML('when');
+$('#more').insertAdjacentHTML('beforeend',fieldHTML('context',1)+fieldHTML('quote',1)+fieldHTML('attribution'));
+$('#contact').innerHTML=Object.entries(CONTACT).map(([id,[l,p,t]])=>`<div class="f"><label for="${id}">${l}</label><input id="${id}" name="${id}" type="${t}" placeholder="${p}"${t==='text'?'':' dir="ltr"'}></div>`).join('');
+$('#kinds').innerHTML=Object.entries(T).map(([k,t])=>`<button type="button" role="tab" id="k-${k}" data-k="${k}">${t.name}</button>`).join('')+'<i></i>';
+$$('[data-opt]').forEach(g=>g.innerHTML='<i></i>'+OPTS[g.dataset.opt].map(([v,l])=>`<button type="button" data-v="${v}">${l}</button>`).join(''));
+const grow=e=>{if(e.tagName==='TEXTAREA'&&!CSS.supports('field-sizing','content')){e.style.height='auto';e.style.height=e.scrollHeight+2+'px'}};
+function sync(first){ // state to controls
+  const t=T[S.kind];
+  for(const f of FIELDS){const e=$('#'+f);if(e.value!==F()[f])e.value=F()[f];e.placeholder=t.ph[f];e.previousElementSibling.tagName==='LABEL'?e.previousElementSibling.textContent=t.labels[f]:e.parentNode.querySelector('label').textContent=t.labels[f];grow(e)}
+  for(const c in CONTACT)if($('#'+c).value!==S.contact[c])$('#'+c).value=S.contact[c];
+  $('#emb').value=S.emb;$('#relOpt').hidden=S.kind!=='press';$('#embOpt').hidden=S.kind!=='press'||S.rel!=='emb';
+  $$('#kinds button').forEach(b=>{const on=b.dataset.k===S.kind;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(on)slideTo($('#kinds i'),b,first)});
+  $$('[data-opt]').forEach(g=>g.querySelectorAll('button').forEach(b=>{const on=b.dataset.v===S[g.dataset.opt];b.setAttribute('aria-pressed',on);if(on)slideTo(g.querySelector('i'),b,first)}));
+}
+const change=move=>{sync();paint(move);save()};
+const setKind=(k,still)=>{if(k===S.kind)return;S.kind=k;sync(still);paint(!still);save()};
+$('#kinds').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setKind(b.dataset.k)});
+$('#kinds').addEventListener('keydown',e=>{const ks=Object.keys(T),d={ArrowLeft:1,ArrowRight:-1}[e.key];if(!d)return;e.preventDefault();setKind(ks[(ks.indexOf(S.kind)+d+3)%3],true);$('#k-'+S.kind).focus()});
+$$('[data-opt]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||S[g.dataset.opt]===b.dataset.v)return;S[g.dataset.opt]=b.dataset.v;change(true);if(b.dataset.v==='chat'||b.dataset.v==='doc')$('#scroller').scrollTop=0}));
+$('#form').addEventListener('submit',e=>e.preventDefault());
+$('#form').addEventListener('input',e=>{const{id,value}=e.target;if(id==='emb')S.emb=value;else if(id in CONTACT)S.contact[id]=value;else if(FIELDS.includes(id))F()[id]=value;else return;grow(e.target);paint();save()});
+const mark=f=>{focusField=f;$$('.t').forEach(s=>s.classList.toggle('on',s.dataset.f===f||(f==='crole'&&s.dataset.f==='cname')))};
+$('#form').addEventListener('focusin',e=>{if(e.target.matches('input,textarea')){mark(e.target.id);
+  const s=$(`.t.on`);if(s&&!phone.matches){const a=s.getBoundingClientRect(),b=$('#scroller').getBoundingClientRect();if(a.top<b.top||a.bottom>b.bottom)$('#scroller').scrollBy({top:a.top-b.top-b.height/3,behavior:calm.matches?'auto':'smooth'})}}});
+$('#form').addEventListener('focusout',()=>mark(null));
+const bold=e=>{const a=e.selectionStart,b=e.selectionEnd,s=e.value.slice(a,b).trim();if(!s){say('מסמנים מילים בשדה, ואז מדגישים');return}
+  const o=e.value.slice(a,b),i=a+o.indexOf(s);e.focus();e.setRangeText(/^\*.*\*$/.test(s)?s.slice(1,-1):`*${s}*`,i,i+s.length,'select');e.dispatchEvent(new Event('input',{bubbles:true}))};
+$('#form').addEventListener('pointerdown',e=>{if(e.target.dataset?.b)e.preventDefault()});
+$('#form').addEventListener('click',e=>{if(e.target.dataset?.b)bold($('#'+e.target.dataset.b))});
+const jump=f=>{toggleNotes(false);if(f in CONTACT)$('#cd').open=true;const e=$('#'+f);if(!e)return;const go2=()=>{e.focus({preventScroll:true});e.scrollIntoView({block:'center',behavior:calm.matches?'auto':'smooth'})};
+  if(phone.matches&&sheetOpen){setSheet(false);go2()}else go2()};
+segs.addEventListener('click',e=>{const t=e.target.closest('[data-f]');if(t&&!String(getSelection()))jump(t.dataset.f)});
+$('#notesbtn').addEventListener('click',()=>toggleNotes(!notesOpen));
+$('#notes').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b)jump(b.dataset.f)});
+document.addEventListener('pointerdown',e=>{if(notesOpen&&!e.target.closest('#notes,#notesbtn'))toggleNotes(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(notesOpen){toggleNotes(false);$('#notesbtn').focus()}else if(sheetOpen)setSheet(false)}
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();copy()}
+  if((e.ctrlKey||e.metaKey)&&e.code==='KeyB'&&e.target.tagName==='TEXTAREA'){e.preventDefault();bold(e.target)}});
+
+/* ---------- the moment: facts travel from the form to the page ---------- */
+async function fly(){
+  if(calm.matches||!window.Motion||(phone.matches&&!sheetOpen))return;
+  $('#scroller').scrollTop=0;const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),h=innerHeight;
+  FIELDS.forEach((f,i)=>{const src=$('#'+f).getBoundingClientRect(),dst=$(`#segs .t[data-f=${f}]`);if(!dst)return;
+    dst.classList.add('wait');const d=dst.getClientRects()[0],s=Object.assign(document.createElement('div'),{className:'slip',textContent:F()[f]});document.body.append(s);
+    const w=s.offsetWidth,y0=clamp(src.top+8,-40,h),x0=src.right-w-8,x1=d.right-w,y1=clamp(d.top,0,h);s.style.opacity=0;
+    const o={type:'spring',bounce:0,delay:i*.08};
+    Motion.animate(s,{opacity:[0,1]},{duration:.12,delay:i*.08});
+    Motion.animate(s,{x:[x0,x1]},{...o,duration:.62});
+    Motion.animate(s,{y:[y0,y1]},{...o,duration:.5});
+    setTimeout(()=>{dst.classList.remove('wait');dst.classList.add('on');Motion.animate(s,{opacity:0},{duration:.15});setTimeout(()=>{s.remove();if(focusField!==f)dst.classList.remove('on')},420)},i*80+430)})}
+const restore=(snap,msg)=>{load(snap);change(true);say(msg)};
+$('#sample').addEventListener('click',()=>{const was=clone(S),had=any();Object.assign(F(),T[S.kind].ex);S.len='full';change(false);fly();toast('הדוגמה מולאה. הפרטים בדיוניים',()=>{S.docs=was.docs;S.len=was.len;change(true)});});
+$('#fresh').addEventListener('click',()=>{if(!any()){$('#title').focus();return}const was=clone(S),wasD=clone(drafts);keep();S.docs[S.kind]=blank();change(true);toast('המסמך הקודם נשמר בטיוטות',()=>{S.docs=was.docs;S.kind=was.kind;drafts=wasD;store.set('bc-drafts',drafts);change(true)});$('#title').focus({preventScroll:true});scrollTo({top:0,behavior:calm.matches?'auto':'smooth'})});
+
+/* ---------- copy, download, drafts ---------- */
+const say=m=>{$('#live').textContent='';requestAnimationFrame(()=>$('#live').textContent=m)};
+let toastT;const toast=(m,undo)=>{const t=$('#toast');clearTimeout(toastT);t.firstElementChild.textContent=m;t.hidden=false;t.lastElementChild.hidden=!undo;go(t,{y:[16,0],opacity:[0,1]},{duration:.3});
+  const hide=()=>go(t,{y:12,opacity:0},{duration:.2}).then(()=>t.hidden=true);t.lastElementChild.onclick=()=>{clearTimeout(toastT);hide();undo()};toastT=setTimeout(hide,undo?8000:3500)};
+function keep(){const t=text('doc'),d={id:Date.now(),kind:S.kind,fields:clone(F()),rel:S.rel,emb:S.emb,tone:S.tone,len:S.len};
+  const same=x=>x.kind===d.kind&&JSON.stringify(x.fields)===JSON.stringify(d.fields);drafts=[d,...drafts.filter(x=>!same(x))].slice(0,30);store.set('bc-drafts',drafts);$('#dcount').textContent=drafts.length}
+async function copy(btn){
+  if(!any()){toast('אין עדיין מה להעתיק. אפשר להתחיל מהכותרת');jump('title');return}
+  const t=text(S.view);let ok=false;
+  if(S.view==='doc'&&window.ClipboardItem)try{await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([t],{type:'text/plain'}),'text/html':new Blob([html()],{type:'text/html'})})]);ok=true}catch{}
+  if(!ok)try{await navigator.clipboard.writeText(t);ok=true}catch{}
+  if(!ok){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch{}a.remove()}
+  if(!ok){toast('הדפדפן חסם את ההעתקה. אפשר לסמן את הטקסט במסמך ולהעתיק');return}
+  keep();say('הועתק');
+  $$('.copy').forEach(b=>{b._ok=1;b.innerHTML='<svg class="i" aria-hidden="true"><path d="M3.500 9.500l3.500 3.500 7.500-8" pathLength="1" stroke-dasharray="1"/></svg>הועתק';const p=b.querySelector('path');if(window.Motion&&!calm.matches)p.animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:240,easing:'ease-out'});
+    clearTimeout(b._t);b._t=setTimeout(()=>{b._ok=0;status()},1800)});
+}
+$$('.copy').forEach(b=>b.addEventListener('click',()=>copy()));
+// Inside a Claude artifact downloads go through its own capability; on a normal website the browser saves the file.
+const browserSave={save({filename,data}){const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(data),download:filename});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}};
+Promise.resolve(window.claude?window.claude.use?.('downloads'):browserSave).then(d=>{if(!d)return;$('#dl').hidden=false;$('#dl').addEventListener('click',async()=>{if(!any()){toast('אין עדיין מה להוריד');return}
+  const name=(F().title.trim().replace(/[\\/:*?"<>|]/g,'').slice(0,60)||T[S.kind].name)+'.txt';try{await d.save({filename:name,data:new Blob(['\ufeff'+text('doc')],{type:'text/plain;charset=utf-8'})});keep()}catch{say('ההורדה בוטלה')}})}).catch(()=>{});
+const when=t=>new Intl.DateTimeFormat('he-IL',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).format(t);
+function listDrafts(){const ul=$('#dlist');ul.replaceChildren();if(!drafts.length){ul.append(Object.assign(document.createElement('li'),{className:'empty',textContent:'כל מסמך שמעתיקים נשמר כאן, ואפשר לחזור אליו.'}));return}
+  for(const d of drafts){const li=document.createElement('li');li.className='draft';const o=document.createElement('button');o.className='open';
+    o.append(Object.assign(document.createElement('b'),{textContent:(d.fields.title||'').replace(/\*/g,'')||'ללא כותרת'}),Object.assign(document.createElement('span'),{textContent:`${T[d.kind].name}, ${when(d.id)}`}));
+    o.onclick=()=>{const was=clone(S);if(any())keep();S.kind=d.kind;S.docs[d.kind]={...blank(),...d.fields};for(const k of['rel','emb','tone','len'])if(d[k]!=null)S[k]=d[k];shut($('#drafts'));change(true);toast('הטיוטה נפתחה',()=>{Object.assign(S,was);change(true)})};
+    const x=document.createElement('button');x.className='del';x.setAttribute('aria-label','מחיקת הטיוטה');x.innerHTML='<svg class="i" aria-hidden="true"><path d="M3 5h12M7 5V3h4v2M5 5l.7 10h6.600L13 5"/></svg>';
+    x.onclick=()=>{const was=drafts;drafts=drafts.filter(y=>y!==d);store.set('bc-drafts',drafts);listDrafts();status();const u=document.createElement('li');u.className='empty';const b=Object.assign(document.createElement('button'),{className:'link',textContent:'החזרת הטיוטה שנמחקה'});b.onclick=()=>{drafts=was;store.set('bc-drafts',drafts);listDrafts();status()};u.append(b);ul.prepend(u);b.focus()};
+    li.append(o,x);ul.append(li)}}
+const open=(d,from)=>{d.classList.remove('out');d.showModal();go(d,from,{duration:.35})};
+const shut=d=>{d.classList.add('out');go(d,d.id==='drafts'?{x:-d.offsetWidth}:{opacity:0,y:8},{duration:.26}).then(()=>d.close())};
+$('#openDrafts').onclick=()=>{listDrafts();const d=$('#drafts');open(d,{x:[-420,0]})};
+$('#openAbout').onclick=()=>open($('#about'),{opacity:[0,1],y:[12,0]});
+$$('dialog').forEach(d=>{d.addEventListener('cancel',e=>{e.preventDefault();shut(d)});d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]')){const r=d.getBoundingClientRect();if(e.target!==d||e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)shut(d)}})});
+
+/* ---------- phone: the board is a sheet you can throw ---------- */
+let sheetOpen=false,sy=0;const board=$('#board'),PEEK=88;
+const closedY=()=>board.offsetHeight-PEEK;
+const place=y=>{sy=y;board.style.transform=`translateY(${y}px)`;$('#scrim').style.opacity=.45*(1-Math.min(1,Math.max(0,y/closedY())))};
+let ride;function setSheet(on,v=0){sheetOpen=on;$('#peek').setAttribute('aria-expanded',on);for(const e of $('#inner').children)e.inert=!on;$('#scrim').style.pointerEvents=on?'auto':'none';document.documentElement.style.overflow=on?'hidden':'';
+  const to=on?0:closedY();ride?.stop?.();if(calm.matches||!window.Motion)return place(to);ride=Motion.animate(sy,to,{type:'spring',bounce:Math.abs(v)>300?.18:0,duration:.4,velocity:v,onUpdate:place})}
+const fit=()=>{ride?.stop?.();if(phone.matches){for(const e of $('#inner').children)e.inert=!sheetOpen;place(sheetOpen?0:closedY())}else{sheetOpen=false;board.style.transform='';document.documentElement.style.overflow='';for(const e of $('#inner').children)e.inert=false}sync(true)};
+{let d=null,skip=false;const g=$('#grab');
+ g.addEventListener('pointerdown',e=>{if(e.button)return;ride?.stop?.();skip=false;d={y:e.clientY,from:sy,h:[[e.timeStamp,e.clientY]],on:false}});
+ addEventListener('pointermove',e=>{if(!d)return;const dy=e.clientY-d.y;if(!d.on&&Math.abs(dy)<8)return;if(!d.on){d.on=true;g.setPointerCapture(e.pointerId)}
+  d.h.push([e.timeStamp,e.clientY]);if(d.h.length>6)d.h.shift();let y=d.from+dy;const m=closedY();if(y<0)y=y*.55*300/(300-.55*y);if(y>m)y=m;place(y)});
+ const end=()=>{if(!d)return;const s=d;d=null;if(!s.on){if(sy!==0&&sy!==closedY())setSheet(sheetOpen);return}skip=true;setTimeout(()=>skip=false,60);const a=s.h[0],b=s.h.at(-1),v=(b[1]-a[1])/Math.max(1,b[0]-a[0])*1000;setSheet(sy+v*.998/(1-.998)/1000*.5<closedY()/2,v)};
+ addEventListener('pointerup',end);addEventListener('pointercancel',end);
+ g.addEventListener('click',e=>{if(skip){e.stopPropagation();e.preventDefault()}},true);
+ $('#peek').onclick=()=>setSheet(!sheetOpen);$('#scrim').onclick=()=>setSheet(false)}
+phone.addEventListener('change',fit);new ResizeObserver(()=>fit()).observe($('#form'));document.fonts?.ready.then(()=>sync(true));
+
+/* ---------- assembly: everything is a pure function of one clock, so it scrubs both ways ---------- */
+{const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),out=v=>1-(1-v)**3,io=v=>v<.5?4*v**3:1-(-2*v+2)**3/2;
+ let kind='press',t=.45,strips=[],run,seen=false;const N=5,slab=$('#slab');
+ const seatAt=i=>.06+(i+1)*.14; // each layer is down before the next one lands
+ const seek=v=>{t=cl(v);const flat=io(cl((t-.8)/.2)),s=1-flat;
+  slab.style.transform=`translateY(${-10*s}px) rotateX(${50*s}deg) rotateZ(${-24*s}deg) scale(${1+(slab.offsetWidth<400?-.2:.06)*s})`;
+  strips.forEach((el,i)=>{const p=out(cl((t-(seatAt(i)-.2))/.2)),up=1-p,body=el.firstChild;body.style.opacity=cl((t-(seatAt(i)-.24))/.07);
+   body.style.transform=`translateZ(${1+up*(90+i*34)}px)`;body.style.boxShadow=s>.02?`0 0 0 1px rgba(13,43,52,${(.16*s).toFixed(3)})`:'none';el.style.setProperty('--sh',(.16*s*(up>.01?.35+.65*p:0)).toFixed(3));
+   steps[i].classList.toggle('in',p>.98)});
+  if(document.activeElement!==$('#t')||run)$('#t').value=t*1000;$('#t').setAttribute('aria-valuetext',`${strips.filter((_,i)=>t>=seatAt(i)-.005).length} מתוך ${N} שכבות במקום`)};
+ let steps=[];
+ const stop=()=>{run?.stop?.();run=null;$('#play').textContent=t>.99?'פירוק':'הרכבה'};
+ const play=to=>{stop();if(calm.matches||!window.Motion){seek(to);stop();return}$('#play').textContent='עצירה';run=Motion.animate(t,to,{duration:Math.abs(to-t)*4.2,ease:'linear',onUpdate:seek,onComplete:()=>{run=null;stop()}})};
+ const draw=()=>{const k=T[kind];$('#tip').textContent=k.tip;
+  $('#strips').replaceChildren(...k.parts.map(([,,f],i)=>{const el=document.createElement('div');el.className='strip'+(i?'':' h');el.append(Object.assign(document.createElement('div'),{textContent:f(k.ex)}));return el}));strips=[...$('#strips').children];
+  $('#steps').innerHTML=k.parts.map(([n,d])=>`<li><button type="button"><svg class="i" aria-hidden="true"><path d="M3.5 9.5l3.5 3.5 7.5-8"/></svg>${n}<span>${d}</span></button></li>`).join('');steps=[...$('#steps').querySelectorAll('button')];
+  $$('#hk button').forEach(b=>{const on=b.dataset.k===kind;b.setAttribute('aria-pressed',on);if(on)slideTo($('#hk i'),b)});seek(t)};
+ $('#hk').innerHTML='<i></i>'+Object.entries(T).map(([k,v])=>`<button type="button" data-k="${k}">${v.name}</button>`).join('');
+ $('#hk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.k===kind)return;stop();kind=b.dataset.k;t=calm.matches?1:0;draw();play(1)});
+ $('#steps').addEventListener('click',e=>{const i=steps.indexOf(e.target.closest('button'));if(i>=0)play(seatAt(i))});
+ $('#t').addEventListener('input',e=>{const v=e.target.value/1000;stop();seek(v);stop()});
+ $('#play').addEventListener('click',()=>run?stop():play(t>.99?0:1));
+ draw();stop();
+ new IntersectionObserver((es,ob)=>{if(es[0].isIntersecting&&!seen){seen=true;ob.disconnect();play(1)}},{threshold:.45}).observe($('.stage'));
+ const fitHow=new ResizeObserver(()=>slideTo($('#hk i'),$('#hk [aria-pressed=true]'),true));fitHow.observe($('#hk'))}
+
+/* ---------- start ---------- */
+const start=o=>{load(store.get('bc-now'));load(o);sync(true);paint();fit();
+  go($('#sheet'),{y:[24,0],opacity:[0,1]},{duration:.55})};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
